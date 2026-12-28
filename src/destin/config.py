@@ -28,7 +28,7 @@ class Config:
     """Represents a full execution pipeline.
 
     Attributes:
-        tasks: Collection of tasks to be executed.
+        tasks: Task definitions indexed by their names.
     """
 
     tasks: Mapping[str, Task] = field(default_factory=dict[str, Task])
