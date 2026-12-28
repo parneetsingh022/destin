@@ -1,6 +1,8 @@
 import tomllib
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
+from types import MappingProxyType
 from typing import Self, cast
 
 
@@ -29,12 +31,19 @@ class Config:
         tasks: Collection of tasks to be executed.
     """
 
-    tasks: tuple[Task, ...] = ()
+    tasks: Mapping[str, Task] = field(default_factory=dict[str, Task])
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self,
+            "tasks",
+            MappingProxyType(dict(self.tasks)),
+        )
 
     @classmethod
     def empty(cls) -> Self:
         """Create an empty configuration."""
-        return cls(tasks=())
+        return cls(tasks={})
 
 
 def load_config(path: Path) -> Config:
@@ -55,7 +64,7 @@ def _parse_config(data: dict[str, object]) -> Config:
         raise ValueError("Invalid 'task' section.")
 
     raw_tasks = cast(dict[str, object], raw_tasks)
-    tasks = tuple(_parse_task(name, task) for name, task in raw_tasks.items())
+    tasks = {name: _parse_task(name, task) for name, task in raw_tasks.items()}
 
     return Config(tasks)
 

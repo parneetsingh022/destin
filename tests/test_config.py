@@ -24,9 +24,9 @@ def test_minimal_single_task(tmp_path: Path) -> None:
     config = load_config(path)
 
     assert len(config.tasks) == 1
-    assert config.tasks[0].name == "test"
-    assert config.tasks[0].commands == ("echo 'hello'",)
-    assert config.tasks[0].depends == ()
+    assert config.tasks["test"].name == "test"
+    assert config.tasks["test"].commands == ("echo 'hello'",)
+    assert config.tasks["test"].depends == ()
 
 
 def test_multiple_tasks(tmp_path: Path) -> None:
@@ -44,10 +44,10 @@ def test_multiple_tasks(tmp_path: Path) -> None:
     config = load_config(path)
 
     assert len(config.tasks) == 2
-    assert config.tasks[0].name == "build"
-    assert config.tasks[0].commands == ("cargo build",)
-    assert config.tasks[1].name == "test"
-    assert config.tasks[1].commands == ("cargo test",)
+    assert config.tasks["build"].name == "build"
+    assert config.tasks["build"].commands == ("cargo build",)
+    assert config.tasks["test"].name == "test"
+    assert config.tasks["test"].commands == ("cargo test",)
 
 
 def test_run_as_list(tmp_path: Path) -> None:
@@ -62,7 +62,7 @@ def test_run_as_list(tmp_path: Path) -> None:
     config = load_config(path)
 
     assert len(config.tasks) == 1
-    assert config.tasks[0].commands == (
+    assert config.tasks["check"].commands == (
         "cargo fmt",
         "cargo clippy",
         "cargo test",
@@ -84,7 +84,7 @@ def test_dependency_as_string(tmp_path: Path) -> None:
 
     config = load_config(path)
 
-    assert config.tasks[1].depends == ("build",)
+    assert config.tasks["test"].depends == ("build",)
 
 
 def test_single_dependency_as_list(tmp_path: Path) -> None:
@@ -102,7 +102,7 @@ def test_single_dependency_as_list(tmp_path: Path) -> None:
 
     config = load_config(path)
 
-    assert config.tasks[1].depends == ("build",)
+    assert config.tasks["test"].depends == ("build",)
 
 
 def test_multiple_dependencies(tmp_path: Path) -> None:
@@ -123,7 +123,7 @@ def test_multiple_dependencies(tmp_path: Path) -> None:
 
     config = load_config(path)
 
-    assert config.tasks[2].depends == ("build", "test")
+    assert config.tasks["release"].depends == ("build", "test")
 
 
 def test_empty_dependencies(tmp_path: Path) -> None:
@@ -138,7 +138,7 @@ def test_empty_dependencies(tmp_path: Path) -> None:
 
     config = load_config(path)
 
-    assert config.tasks[0].depends == ()
+    assert config.tasks["test"].depends == ()
 
 
 def test_missing_dependencies(tmp_path: Path) -> None:
@@ -152,7 +152,7 @@ def test_missing_dependencies(tmp_path: Path) -> None:
 
     config = load_config(path)
 
-    assert config.tasks[0].depends == ()
+    assert config.tasks["test"].depends == ()
 
 
 def test_missing_run(tmp_path: Path) -> None:
@@ -225,7 +225,7 @@ def test_empty_file(tmp_path: Path) -> None:
 
     config = load_config(path)
 
-    assert config.tasks == ()
+    assert config.tasks == {}
 
 
 def test_missing_task_section(tmp_path: Path) -> None:
@@ -239,7 +239,7 @@ def test_missing_task_section(tmp_path: Path) -> None:
 
     config = load_config(path)
 
-    assert config.tasks == ()
+    assert config.tasks == {}
 
 
 def test_empty_task_section(tmp_path: Path) -> None:
@@ -252,7 +252,7 @@ def test_empty_task_section(tmp_path: Path) -> None:
 
     config = load_config(path)
 
-    assert config.tasks == ()
+    assert config.tasks == {}
 
 
 @pytest.mark.parametrize("invalid_task", ['"invalid"', "[]", "false"])
