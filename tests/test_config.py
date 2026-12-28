@@ -261,3 +261,33 @@ def test_invalid_task_section(tmp_path: Path, invalid_task: str) -> None:
 
     with pytest.raises(ValueError, match="Invalid 'task' section"):
         load_config(path)
+
+
+def test_invalid_task_definition(tmp_path: Path) -> None:
+    path = write_temp(
+        tmp_path,
+        """
+        [task]
+        test = "not a table"
+        """,
+    )
+
+    with pytest.raises(ValueError, match="Invalid task definition: 'test'"):
+        load_config(path)
+
+
+def test_invalid_dependency_list_element(tmp_path: Path) -> None:
+    path = write_temp(
+        tmp_path,
+        """
+        [task.test]
+        run = "cargo test"
+        depends = ["build", 123]
+        """,
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="'depends' must be a string or a list of strings",
+    ):
+        load_config(path)
