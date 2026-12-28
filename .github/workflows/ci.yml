@@ -6,25 +6,38 @@ permissions:
   contents: read
 
 jobs:
-  checks:
+  lint:
+    name: Ruff Lint
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
-
       - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - run: uv run ruff check .
 
-      - name: Install dependencies
-        run: uv sync --locked
+  format:
+    name: Ruff Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - run: uv run ruff format --check .
 
-      - name: Lint
-        run: uv run ruff check .
+  typecheck:
+    name: Pyright
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - run: uv run pyright
 
-      - name: Format
-        run: uv run ruff format --check .
-
-      - name: Type check
-        run: uv run pyright
-
-      - name: Test
-        run: uv run pytest
+  test:
+    name: Pytest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - run: uv run pytest
