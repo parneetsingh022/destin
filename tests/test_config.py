@@ -1,0 +1,255 @@
+from pathlib import Path
+
+import pytest
+
+from destin.config import load_config
+
+
+def write_temp(tmp_path: Path, content: str) -> Path:
+    path = tmp_path / "path"
+
+    path.write_text(content.strip(), encoding="utf-8")
+    return path
+
+
+def test_minimal_single_task(tmp_path: Path) -> None:
+    path = write_temp(
+        tmp_path,
+        """
+        [task.test]
+        run = "echo 'hello'"
+        """,
+    )
+
+    config = load_config(path)
+
+    assert len(config.tasks) == 1
+    assert config.tasks[0].name == "test"
+    assert config.tasks[0].commands == ("echo 'hello'",)
+    assert config.tasks[0].depends == ()
+
+
+def test_multiple_tasks(tmp_path: Path) -> None:
+    path = write_temp(
+        tmp_path,
+        """
+        [task.build]
+        run = "cargo build"
+
+        [task.test]
+        run = "cargo test"
+        """,
+    )
+
+    config = load_config(path)
+
+    assert len(config.tasks) == 2
+    assert config.tasks[0].name == "build"
+    assert config.tasks[0].commands == ("cargo build",)
+    assert config.tasks[1].name == "test"
+    assert config.tasks[1].commands == ("cargo test",)
+
+
+def test_run_as_list(tmp_path: Path) -> None:
+    path = write_temp(
+        tmp_path,
+        """
+        [task.check]
+        run = ["cargo fmt", "cargo clippy", "cargo test"]
+        """,
+    )
+
+    config = load_config(path)
+
+    assert len(config.tasks) == 1
+    assert config.tasks[0].commands == (
+        "cargo fmt",
+        "cargo clippy",
+        "cargo test",
+    )
+
+
+def test_dependency_as_string(tmp_path: Path) -> None:
+    path = write_temp(
+        tmp_path,
+        """
+        [task.build]
+        run = "cargo build"
+
+        [task.test]
+        run = "cargo test"
+        depends = "build"
+        """,
+    )
+
+    config = load_config(path)
+
+    assert config.tasks[1].depends == ("build",)
+
+
+def test_single_dependency_as_list(tmp_path: Path) -> None:
+    path = write_temp(
+        tmp_path,
+        """
+        [task.build]
+        run = "cargo build"
+
+        [task.test]
+        run = "cargo test"
+        depends = ["build"]
+        """,
+    )
+
+    config = load_config(path)
+
+    assert config.tasks[1].depends == ("build",)
+
+
+def test_multiple_dependencies(tmp_path: Path) -> None:
+    path = write_temp(
+        tmp_path,
+        """
+        [task.build]
+        run = "cargo build"
+
+        [task.test]
+        run = "cargo test"
+
+        [task.release]
+        run = "cargo publish"
+        depends = ["build", "test"]
+        """,
+    )
+
+    config = load_config(path)
+
+    assert config.tasks[2].depends == ("build", "test")
+
+
+def test_empty_dependencies(tmp_path: Path) -> None:
+    path = write_temp(
+        tmp_path,
+        """
+        [task.test]
+        run = "cargo test"
+        depends = []
+        """,
+    )
+
+    config = load_config(path)
+
+    assert config.tasks[0].depends == ()
+
+
+def test_missing_dependencies(tmp_path: Path) -> None:
+    path = write_temp(
+        tmp_path,
+        """
+        [task.test]
+        run = "cargo test"
+        """,
+    )
+
+    config = load_config(path)
+
+    assert config.tasks[0].depends == ()
+
+
+def test_missing_run(tmp_path: Path) -> None:
+    path = write_temp(
+        tmp_path,
+        """
+        [task.test]
+        depends = []
+        """,
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="missing the required 'run' field",
+    ):
+        load_config(path)
+
+
+def test_invalid_run_type(tmp_path: Path) -> None:
+    path = write_temp(
+        tmp_path,
+        """
+        [task.test]
+        run = 123
+        """,
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="'run' must be a string or a list of strings",
+    ):
+        load_config(path)
+
+
+def test_invalid_run_list_element(tmp_path: Path) -> None:
+    path = write_temp(
+        tmp_path,
+        """
+        [task.test]
+        run = ["cargo test", 123]
+        """,
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="'run' must be a string or a list of strings",
+    ):
+        load_config(path)
+
+
+def test_invalid_dependency_type(tmp_path: Path) -> None:
+    path = write_temp(
+        tmp_path,
+        """
+        [task.test]
+        run = "cargo test"
+        depends = true
+        """,
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="'depends' must be a string or a list of strings",
+    ):
+        load_config(path)
+
+
+def test_empty_file(tmp_path: Path) -> None:
+    path = write_temp(tmp_path, "")
+
+    config = load_config(path)
+
+    assert config.tasks == ()
+
+
+def test_missing_task_section(tmp_path: Path) -> None:
+    path = write_temp(
+        tmp_path,
+        """
+        [project]
+        name = "example"
+        """,
+    )
+
+    config = load_config(path)
+
+    assert config.tasks == ()
+
+
+def test_empty_task_section(tmp_path: Path) -> None:
+    path = write_temp(
+        tmp_path,
+        """
+        [task]
+        """,
+    )
+
+    config = load_config(path)
+
+    assert config.tasks == ()
