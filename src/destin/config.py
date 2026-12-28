@@ -49,10 +49,7 @@ def load_config(path: Path) -> Config:
 
 
 def _parse_config(data: dict[str, object]) -> Config:
-    raw_tasks = data.get("task")
-
-    if not raw_tasks:
-        return Config.empty()
+    raw_tasks = data.get("task", {})
 
     if not isinstance(raw_tasks, dict):
         raise ValueError("Invalid 'task' section.")

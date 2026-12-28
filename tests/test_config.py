@@ -253,3 +253,11 @@ def test_empty_task_section(tmp_path: Path) -> None:
     config = load_config(path)
 
     assert config.tasks == ()
+
+
+@pytest.mark.parametrize("invalid_task", ['"invalid"', "[]", "false"])
+def test_invalid_task_section(tmp_path: Path, invalid_task: str) -> None:
+    path = write_temp(tmp_path, f"task = {invalid_task}")
+
+    with pytest.raises(ValueError, match="Invalid 'task' section"):
+        load_config(path)
