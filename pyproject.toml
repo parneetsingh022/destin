@@ -3,14 +3,12 @@ name = "destin"
 version = "0.1.0"
 description = "A simple, cross-platform task runner for project automation."
 readme = "README.md"
-authors = [
-    { name = "parneetsingh022", email = "parneetsingh022@gmail.com" }
-]
-requires-python = ">=3.13"
+authors = [{ name = "parneetsingh022", email = "parneetsingh022@gmail.com" }]
+requires-python = ">=3.12"
 dependencies = []
 
 [project.scripts]
-destin = "destin:main"
+destin = "destin.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15.0"]
@@ -29,21 +27,21 @@ dev = [
 # Ruff
 [tool.ruff]
 line-length = 88
-target-version = "py313"
+target-version = "py312"
 src = ["src"]
 
 [tool.ruff.lint]
 select = [
-    "E",    # PEP 8 errors
-    "F",    # Pyflakes
-    "W",    # PEP 8 warnings
-    "I",    # Import sorting
-    "B",    # Potential bugs
-    "UP",   # Modern Python syntax
-    "SIM",  # Code simplification
-    "RUF",  # Ruff-specific rules
-    "N",    # Naming conventions
-    "ANN",  # Type annotations
+    "E",   # PEP 8 errors
+    "F",   # Pyflakes
+    "W",   # PEP 8 warnings
+    "I",   # Import sorting
+    "B",   # Potential bugs
+    "UP",  # Modern Python syntax
+    "SIM", # Code simplification
+    "RUF", # Ruff-specific rules
+    "N",   # Naming conventions
+    "ANN", # Type annotations
 ]
 
 ignore = ["E501"]
@@ -60,5 +58,6 @@ convention = "google"
 #pyright
 [tool.pyright]
 include = ["src", "tests"]
+pythonVersion = "3.12"
 typeCheckingMode = "strict"
 reportMatchNotExhaustive = "error"
