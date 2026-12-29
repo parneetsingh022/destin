@@ -64,6 +64,9 @@ def _parse_config(data: dict[str, object]) -> Config:
         raise ValueError("Invalid 'task' section.")
 
     raw_tasks = cast(dict[str, object], raw_tasks)
+
+    # tomllib.load() raises TOMLDecodeError if a task table is defined twice,
+    # so task names are already unique here.
     tasks = {name: _parse_task(name, task) for name, task in raw_tasks.items()}
 
     return Config(tasks)
@@ -116,6 +119,16 @@ def _parse_depends(name: str, data: dict[str, object]) -> tuple[str, ...]:
         items = cast(list[object], depends)
 
         if all(isinstance(item, str) for item in items):
-            return cast(tuple[str, ...], tuple(items))
+            dependencies = cast(list[str], items)
+            seen: set[str] = set()
+
+            for dependency in dependencies:
+                if dependency in seen:
+                    raise ValueError(
+                        f"Task '{name}' lists dependency '{dependency}' more than once."
+                    )
+                seen.add(dependency)
+
+            return tuple(dependencies)
 
     raise ValueError(f"Task '{name}': 'depends' must be a string or a list of strings.")

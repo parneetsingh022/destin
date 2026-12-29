@@ -291,3 +291,23 @@ def test_invalid_dependency_list_element(tmp_path: Path) -> None:
         match="'depends' must be a string or a list of strings",
     ):
         load_config(path)
+
+
+def test_duplicate_dependency(tmp_path: Path) -> None:
+    path = write_temp(
+        tmp_path,
+        """
+        [task.build]
+        run = "cargo build"
+
+        [task.test]
+        run = "cargo test"
+        depends = ["build", "build"]
+        """,
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="Task 'test' lists dependency 'build' more than once",
+    ):
+        load_config(path)
