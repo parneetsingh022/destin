@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from destin.config import load_config
+from destin.errors import ConfigError
 
 
 def write_temp(tmp_path: Path, content: str) -> Path:
@@ -165,7 +166,7 @@ def test_missing_run(tmp_path: Path) -> None:
     )
 
     with pytest.raises(
-        ValueError,
+        ConfigError,
         match="missing the required 'run' field",
     ):
         load_config(path)
@@ -181,7 +182,7 @@ def test_invalid_run_type(tmp_path: Path) -> None:
     )
 
     with pytest.raises(
-        ValueError,
+        ConfigError,
         match="'run' must be a string or a list of strings",
     ):
         load_config(path)
@@ -197,7 +198,7 @@ def test_invalid_run_list_element(tmp_path: Path) -> None:
     )
 
     with pytest.raises(
-        ValueError,
+        ConfigError,
         match="'run' must be a string or a list of strings",
     ):
         load_config(path)
@@ -214,7 +215,7 @@ def test_invalid_dependency_type(tmp_path: Path) -> None:
     )
 
     with pytest.raises(
-        ValueError,
+        ConfigError,
         match="'depends' must be a string or a list of strings",
     ):
         load_config(path)
@@ -259,7 +260,7 @@ def test_empty_task_section(tmp_path: Path) -> None:
 def test_invalid_task_section(tmp_path: Path, invalid_task: str) -> None:
     path = write_temp(tmp_path, f"task = {invalid_task}")
 
-    with pytest.raises(ValueError, match="Invalid 'task' section"):
+    with pytest.raises(ConfigError, match="Invalid 'task' section"):
         load_config(path)
 
 
@@ -272,7 +273,7 @@ def test_invalid_task_definition(tmp_path: Path) -> None:
         """,
     )
 
-    with pytest.raises(ValueError, match="Invalid task definition: 'test'"):
+    with pytest.raises(ConfigError, match="Invalid task definition: 'test'"):
         load_config(path)
 
 
@@ -287,7 +288,7 @@ def test_invalid_dependency_list_element(tmp_path: Path) -> None:
     )
 
     with pytest.raises(
-        ValueError,
+        ConfigError,
         match="'depends' must be a string or a list of strings",
     ):
         load_config(path)
@@ -307,7 +308,7 @@ def test_duplicate_dependency(tmp_path: Path) -> None:
     )
 
     with pytest.raises(
-        ValueError,
+        ConfigError,
         match="Task 'test' lists dependency 'build' more than once",
     ):
         load_config(path)

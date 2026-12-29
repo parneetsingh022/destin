@@ -1,6 +1,7 @@
 import pytest
 
 from destin.config import Config, Task
+from destin.errors import PlannerError
 from destin.planner import ExecutionPlan
 
 
@@ -44,7 +45,7 @@ def test_shared_dependency_runs_once() -> None:
 
 
 def test_undefined_start() -> None:
-    with pytest.raises(KeyError, match="Start task 'test' is not defined"):
+    with pytest.raises(PlannerError, match="Start task 'test' is not defined"):
         ExecutionPlan.from_config(make_config(), make_task("test"))
 
 

@@ -5,6 +5,8 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Self, cast
 
+from destin.errors import ConfigError
+
 
 @dataclass(frozen=True, slots=True)
 class Task:
@@ -47,12 +49,14 @@ class Config:
 
 
 def load_config(path: Path) -> Config:
-    """Load project configuration from a TOML file."""
-    with open(path, "rb") as f:
-        data = tomllib.load(f)
+    try:
+        with path.open("rb") as f:
+            data = tomllib.load(f)
 
-        if not data:
-            return Config.empty()
+    except OSError as e:
+        raise ConfigError(f"Failed to read config file '{path}'.") from e
+    except tomllib.TOMLDecodeError as e:
+        raise ConfigError(f"Invalid TOML in '{path}': {e}") from None
 
     return _parse_config(data)
 
@@ -61,7 +65,7 @@ def _parse_config(data: dict[str, object]) -> Config:
     raw_tasks = data.get("task", {})
 
     if not isinstance(raw_tasks, dict):
-        raise ValueError("Invalid 'task' section.")
+        raise ConfigError("Invalid 'task' section.")
 
     raw_tasks = cast(dict[str, object], raw_tasks)
 
@@ -75,7 +79,7 @@ def _parse_config(data: dict[str, object]) -> Config:
 def _parse_task(name: str, data: object) -> Task:
 
     if not isinstance(data, dict):
-        raise ValueError(f"Invalid task definition: '{name}'.")
+        raise ConfigError(f"Invalid task definition: '{name}'.")
 
     data = cast(dict[str, object], data)
 
@@ -87,7 +91,7 @@ def _parse_task(name: str, data: object) -> Task:
 
 def _parse_commands(name: str, data: dict[str, object]) -> tuple[str, ...]:
     if "run" not in data:
-        raise ValueError(f"Task '{name}' is missing the required 'run' field.")
+        raise ConfigError(f"Task '{name}' is missing the required 'run' field.")
 
     commands = data["run"]
 
@@ -100,7 +104,7 @@ def _parse_commands(name: str, data: dict[str, object]) -> tuple[str, ...]:
         if all(isinstance(item, str) for item in items):
             return cast(tuple[str, ...], tuple(items))
 
-    raise ValueError(f"Task '{name}': 'run' must be a string or a list of strings.")
+    raise ConfigError(f"Task '{name}': 'run' must be a string or a list of strings.")
 
 
 def _parse_depends(name: str, data: dict[str, object]) -> tuple[str, ...]:
@@ -124,11 +128,13 @@ def _parse_depends(name: str, data: dict[str, object]) -> tuple[str, ...]:
 
             for dependency in dependencies:
                 if dependency in seen:
-                    raise ValueError(
+                    raise ConfigError(
                         f"Task '{name}' lists dependency '{dependency}' more than once."
                     )
                 seen.add(dependency)
 
             return tuple(dependencies)
 
-    raise ValueError(f"Task '{name}': 'depends' must be a string or a list of strings.")
+    raise ConfigError(
+        f"Task '{name}': 'depends' must be a string or a list of strings."
+    )
