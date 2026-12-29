@@ -55,7 +55,7 @@ def load_config(path: Path) -> Config:
 
     except OSError as e:
         raise ConfigError(f"Failed to read config file '{path}'.") from e
-    except tomllib.TOMLDecodeError as e:
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
         raise ConfigError(f"Invalid TOML in '{path}': {e}") from None
 
     return _parse_config(data)

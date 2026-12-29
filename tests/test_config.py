@@ -312,3 +312,11 @@ def test_duplicate_dependency(tmp_path: Path) -> None:
         match="Task 'test' lists dependency 'build' more than once",
     ):
         load_config(path)
+
+
+def test_invalid_utf8(tmp_path: Path) -> None:
+    path = tmp_path / "destin.toml"
+    path.write_bytes(b"\xff\xfe")
+
+    with pytest.raises(ConfigError, match="Invalid TOML"):
+        load_config(path)
