@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from typing import Self
 
 from destin.config import Config, Task
+from destin.errors import PlannerError
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,14 +40,14 @@ class ExecutionPlan:
                     queue.append(dependent)
 
         if len(plan) != len(required):
-            raise ValueError("Task dependencies contain a cycle.")
+            raise PlannerError("Task dependencies contain a cycle.")
 
         return cls(tasks=tuple(plan))
 
 
 def _collect_required(config: Config, start_name: str) -> set[str]:
     if start_name not in config.tasks:
-        raise KeyError(f"Start task '{start_name}' is not defined in config.")
+        raise PlannerError(f"Start task '{start_name}' is not defined in config.")
 
     required: set[str] = set()
     stack: list[str] = [start_name]
@@ -59,7 +60,7 @@ def _collect_required(config: Config, start_name: str) -> set[str]:
 
         for dep in config.tasks[name].depends:
             if dep not in config.tasks:
-                raise KeyError(f"Task '{name}' depends on undefined task '{dep}'.")
+                raise PlannerError(f"Task '{name}' depends on undefined task '{dep}'.")
             if dep not in required:
                 stack.append(dep)
 
