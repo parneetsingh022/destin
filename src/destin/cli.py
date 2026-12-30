@@ -1,21 +1,20 @@
 import sys
-from pathlib import Path
 
 import click
 
-from destin.config import load_config
-from destin.errors import DestinError, ExitCode
-from destin.planner import ExecutionPlan
+from .errors import DestinError, ExitCode
+from .execute import execute_plan
 
 
 @click.command()
 @click.argument("task_name", required=False)
-def cli(task_name: str | None) -> None:
+@click.option("--dry-run", is_flag=True, help="Print commands without running them.")
+def cli(task_name: str | None, dry_run: bool) -> None:
     """Automate project workflows with tasks defined in TOML.
 
     Omit TASK_NAME to select the first task in the configuration.
     """
-    execute_task(task_name)
+    execute_plan(task_name, dry_run)
 
 
 def main() -> None:
@@ -33,24 +32,3 @@ def main() -> None:
     except KeyboardInterrupt:
         click.echo("\nAborted.", file=sys.stderr)
         sys.exit(ExitCode.INTERRUPTED)
-
-
-def execute_task(task_name: str | None) -> None:
-    config = load_config(Path("local/destin.toml"))
-
-    start = (
-        config.tasks.get(task_name)
-        if task_name is not None
-        else next(iter(config.tasks.values()), None)
-    )
-
-    if task_name is not None and start is None:
-        raise DestinError(f"Task '{task_name}' not defined.")
-
-    if start is None:
-        return
-
-    plan = ExecutionPlan.from_config(config, start)
-
-    for item in plan.tasks:
-        print(item.name)
