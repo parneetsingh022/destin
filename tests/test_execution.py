@@ -12,8 +12,7 @@ from destin.execute import execute_plan
 @pytest.fixture
 def config_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.chdir(tmp_path)
-    path = tmp_path / "local" / "destin.toml"
-    path.parent.mkdir()
+    path = tmp_path / "destin.toml"
     path.write_text(
         """
 [task.release]
