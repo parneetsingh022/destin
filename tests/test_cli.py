@@ -9,33 +9,7 @@ from destin import execute
 from destin.cli import cli, main
 from destin.errors import ExecutionError
 
-
-@pytest.fixture
-def config_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    monkeypatch.chdir(tmp_path)
-    path = tmp_path / "destin.toml"
-    path.write_text(
-        """
-[task.release]
-run = "echo release"
-depends = "test"
-
-[task.lint]
-run = "echo lint"
-
-[task.test]
-run = "echo test"
-depends = "build"
-
-[task.build]
-run = "echo build"
-
-[task.docs]
-run = "echo docs"
-""",
-        encoding="utf-8",
-    )
-    return path
+from .helpers import assert_matches_order
 
 
 @pytest.fixture
@@ -51,19 +25,34 @@ def test_no_arguments_runs_first_declared_task_and_its_dependencies(
     result = CliRunner().invoke(cli, [])
 
     assert result.exit_code == 0, result.exception
-    assert run_command.call_args_list == [
-        call("echo build", shell=True, check=True),
-        call("echo test", shell=True, check=True),
-        call("echo release", shell=True, check=True),
-    ]
-    assert result.output.splitlines() == [
-        "[build] $ echo build",
-        "",
-        "[test] $ echo test",
-        "",
-        "[release] $ echo release",
-        "",
-    ]
+
+    assert_matches_order(
+        run_command.call_args_list,
+        [
+            call("echo build", shell=True, check=True),
+            (
+                call("echo lint", shell=True, check=True),
+                [
+                    call("echo unit", shell=True, check=True),
+                    call("echo integration", shell=True, check=True),
+                ],
+            ),
+            call("echo release", shell=True, check=True),
+        ],
+    )
+
+    printed_commands = [line for line in result.output.splitlines() if line.strip()]
+    assert_matches_order(
+        printed_commands,
+        [
+            "[build] $ echo build",
+            (
+                "[lint] $ echo lint",
+                ["[test] $ echo unit", "[test] $ echo integration"],
+            ),
+            "[release] $ echo release",
+        ],
+    )
 
 
 @pytest.mark.parametrize(
@@ -73,22 +62,31 @@ def test_no_arguments_runs_first_declared_task_and_its_dependencies(
             ["--dry-run"],
             [
                 "[build] $ echo build",
-                "[test] $ echo test",
+                (
+                    ["[test] $ echo unit", "[test] $ echo integration"],
+                    "[lint] $ echo lint",
+                ),
                 "[release] $ echo release",
             ],
         ),
-        (["--dry-run", "test"], ["[build] $ echo build", "[test] $ echo test"]),
+        (
+            ["--dry-run", "test"],
+            ["[build] $ echo build", "[test] $ echo unit", "[test] $ echo integration"],
+        ),
         (["--dry-run", "build"], ["[build] $ echo build"]),
-        (["--dry-run", "lint"], ["[lint] $ echo lint"]),
+        (["--dry-run", "lint"], ["[build] $ echo build", "[lint] $ echo lint"]),
     ],
 )
 def test_dry_run_prints_selected_commands_without_running_them(
-    config_file: Path, run_command: Mock, args: list[str], expected: list[str]
+    config_file: Path,
+    run_command: Mock,
+    args: list[str],
+    expected: list[str | tuple[str | list[str], ...]],
 ) -> None:
     result = CliRunner().invoke(cli, args)
 
     assert result.exit_code == 0, result.exception
-    assert result.output.splitlines() == expected
+    assert_matches_order(result.output.splitlines(), expected)
     run_command.assert_not_called()
 
 
