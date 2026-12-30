@@ -8,6 +8,13 @@ from .execute import execute_plan
 
 @click.command()
 @click.argument("task_name", required=False)
+@click.version_option(
+    None,
+    "-v",
+    "--version",
+    package_name="destin",
+    message="%(prog)s %(version)s",
+)
 @click.option("--dry-run", is_flag=True, help="Print commands without running them.")
 def cli(task_name: str | None, dry_run: bool) -> None:
     """Automate project workflows with tasks defined in TOML.
