@@ -12,7 +12,7 @@ from .execute import execute_plan
     None,
     "-v",
     "--version",
-    package_name="destin",
+    package_name="destin-cli",
     message="%(prog)s %(version)s",
 )
 @click.option("--dry-run", is_flag=True, help="Print commands without running them.")
