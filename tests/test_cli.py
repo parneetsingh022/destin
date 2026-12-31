@@ -25,7 +25,7 @@ def test_version_prints_installed_version_and_exits(flag: str) -> None:
     result = CliRunner().invoke(cli, [flag], prog_name="destin")
 
     assert result.exit_code == 0, result.output
-    assert result.output == f"destin {version('destin')}\n"
+    assert result.output == f"destin {version('destin-cli')}\n"
 
 
 def test_no_arguments_runs_first_declared_task_and_its_dependencies(
