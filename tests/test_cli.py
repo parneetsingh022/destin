@@ -1,4 +1,5 @@
 import sys
+from importlib.metadata import version
 from pathlib import Path
 from unittest.mock import Mock, call, create_autospec
 
@@ -17,6 +18,14 @@ def run_command(monkeypatch: pytest.MonkeyPatch) -> Mock:
     mocked = create_autospec(execute.subprocess.run)
     monkeypatch.setattr(execute.subprocess, "run", mocked)
     return mocked
+
+
+@pytest.mark.parametrize("flag", ["-v", "--version"])
+def test_version_prints_installed_version_and_exits(flag: str) -> None:
+    result = CliRunner().invoke(cli, [flag], prog_name="destin")
+
+    assert result.exit_code == 0, result.output
+    assert result.output == f"destin {version('destin')}\n"
 
 
 def test_no_arguments_runs_first_declared_task_and_its_dependencies(
