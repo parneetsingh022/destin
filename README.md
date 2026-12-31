@@ -37,3 +37,23 @@ destin [OPTIONS] [TASK_NAME]
 | `--help` | Show usage and available options. |
 
 For example, `destin --dry-run test` previews the test task.
+
+## Installation
+
+Destin requires Python 3.12 or later. Install it with uv or pipx:
+
+```sh
+uv tool install destin-cli
+```
+
+```sh
+pipx install destin-cli
+```
+
+To install Destin in an active virtual environment using pip:
+
+```sh
+python -m pip install destin-cli
+```
+
+Verify the installation with `destin --version`.
