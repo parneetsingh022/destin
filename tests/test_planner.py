@@ -6,7 +6,9 @@ from destin.planner import ExecutionPlan
 
 
 def make_task(name: str, *depends: str) -> Task:
-    return Task(name=name, commands=(f"echo {name}",), depends=depends)
+    return Task(
+        name=name, commands=(f"echo {name}",), description=None, depends=depends
+    )
 
 
 def make_config(*tasks: Task) -> Config:

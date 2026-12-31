@@ -320,3 +320,38 @@ def test_invalid_utf8(tmp_path: Path) -> None:
 
     with pytest.raises(ConfigError, match="Invalid TOML"):
         load_config(path)
+
+
+def test_description_is_recorded_in_config(tmp_path: Path) -> None:
+    path = write_temp(
+        tmp_path,
+        """
+        [task.build]
+        description="build rust project"
+        run = "cargo build"
+
+        [task.test]
+        run = "cargo test"
+        depends = "build"
+        """,
+    )
+
+    config = load_config(path)
+
+    assert config.tasks["build"].description == "build rust project"
+    assert config.tasks["test"].description is None
+
+
+@pytest.mark.parametrize("description", ["[]", "293", "false", '["first", "second"]'])
+def test_invalid_description(tmp_path: Path, description: str) -> None:
+    path = write_temp(
+        tmp_path,
+        f"""
+        [task.build]
+        description={description}
+        run = "cargo build"
+        """,
+    )
+
+    with pytest.raises(ConfigError, match="'description' must be a string"):
+        load_config(path)

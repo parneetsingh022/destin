@@ -21,6 +21,7 @@ class Task:
     """
 
     name: str
+    description: str | None
     commands: tuple[str, ...]
     depends: tuple[str, ...] = ()
 
@@ -85,8 +86,9 @@ def _parse_task(name: str, data: object) -> Task:
 
     commands = _parse_commands(name, data)
     depends = _parse_depends(name, data)
+    description = _parse_description(name, data)
 
-    return Task(name, commands, depends)
+    return Task(name=name, description=description, commands=commands, depends=depends)
 
 
 def _parse_commands(name: str, data: dict[str, object]) -> tuple[str, ...]:
@@ -138,3 +140,15 @@ def _parse_depends(name: str, data: dict[str, object]) -> tuple[str, ...]:
     raise ConfigError(
         f"Task '{name}': 'depends' must be a string or a list of strings."
     )
+
+
+def _parse_description(name: str, data: dict[str, object]) -> str | None:
+    if "description" not in data:
+        return None
+
+    description = data["description"]
+
+    if not isinstance(description, str):
+        raise ConfigError(f"Task '{name}': 'description' must be a string.")
+
+    return description
